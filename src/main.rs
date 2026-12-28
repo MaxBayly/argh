@@ -58,7 +58,7 @@ os: {}
     //     byte_cursor += 1;
     // }
 
-    let inflated = huffman::inflate(&data[byte_cursor..data.len()].to_vec());
+    let inflated = String::from_utf8(huffman::inflate(&data[byte_cursor..data.len()].to_vec()).unwrap())?;
 
     let crc32 = u32::from_le_bytes(data[byte_cursor..byte_cursor + 4].try_into()?);
     byte_cursor += 4;
@@ -70,6 +70,7 @@ os: {}
     println!("crc16: {:?}", crc16);
     println!("crc32: {}", crc32);
     println!("isize: {}", isize);
+    println!("inflated: {}", inflated);
     Ok(())
 }
 
