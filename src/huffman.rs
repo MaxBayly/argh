@@ -182,10 +182,10 @@ fn inflate_fixed_huffman(bit_reader: &mut BitReader) -> Vec<u8> {
     }
 
     let max_distance: u8 = 0b11111;
-    let distance_code_lengths: Vec<u8> = vec![5; max_distance as usize];
+    //let distance_code_lengths: Vec<u8> = vec![5; max_distance as usize];
 
     let length_codes = construct(&lengths, max_symbol, 9);
-    let distance_codes = construct(&distance_code_lengths, max_distance as u16, 5);
+    //let distance_codes = construct(&distance_code_lengths, max_distance as u16, 5);
 
     decode(&length_codes, bit_reader)
 }
@@ -208,33 +208,33 @@ fn decode(length_codes: &HuffmanTable, bit_reader: &mut BitReader) -> Vec<u8> {
             // at a time so that you can copy bytes from past the end of the original vector
             let start = output.len() - distance;
             for i in 0..length {
-                output.push(output[start - (length - i)])
+                output.push(output[start + i ])
             }
         }
     }
 
     output
 }
-
+const LENGTH_BASE: [u16; 29] = [
+    3, 4, 5, 6, 7, 8,  9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258
+];
+const LENGTH_EXTRA: [u16; 29] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
+];
 fn decode_length(length_code: u16, bit_reader: &mut BitReader) -> u16 {
-    if length_code < 265 {
-        length_code - 254
-    } else if length_code < 285 {
-        let extra_bits = ((length_code - 265) / 4) + 1;
-        (length_code - 254) + bit_reader.read_le_bits(extra_bits).unwrap_or(0) as u16
-    } else {
-        // length code is 285
-        258
-    }
+    let i = (length_code - 257) as usize;
+    LENGTH_BASE[i] + bit_reader.read_le_bits(LENGTH_EXTRA[i]).unwrap_or(0)
 }
 
+const DISTANCE_BASE: [u16; 30] = [
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
+];
+const DISTANCE_EXTRA: [u16; 30] = [
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13
+];
 fn decode_distance(distance_code: u8, bit_reader: &mut BitReader) -> u16 {
-    if distance_code < 4 {
-        (distance_code + 1) as u16
-    } else {
-        let extra_bits = ((distance_code - 4) / 2) + 1;
-        (distance_code + 1) as u16 + bit_reader.read_le_bits(extra_bits as u16).unwrap_or(0)
-    }
+    let i = distance_code as usize;
+    DISTANCE_BASE[i] + bit_reader.read_le_bits(DISTANCE_EXTRA[i]).unwrap_or(0)
 }
 
 fn get_symbol(bit_reader: &mut BitReader, huffman: &HuffmanTable) -> Option<u16> {
